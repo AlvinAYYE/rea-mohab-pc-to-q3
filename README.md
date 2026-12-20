@@ -90,7 +90,11 @@ python tools/q3_test_runner.py clean
 
 ---
 
-## Known Issues / Ongoing Polish (v5)
-- Certain NPCs can still exhibit slight head/face offset while sprinting (likely bone-socket delta between PC body SkeletalMeshes and Quest native head meshes).
-- Minor localized material/decal glitches remain to be audited across additional campaign levels.
-- Campaign-wide `*_Lighting.umap` batch sync (`patch.31`) is planned as an optional lightweight follow-up.
+## Known Issues / Ongoing Polish (v5.1)
+- **Fixed in v5.1**:
+  - Removed 110 leaked non-mesh assets (`UserDefinedStruct`, `DestructibleMesh`, PC `Blueprint`/`Material`) via strict binary `FObjectExport` class whitelisting (fixed main-menu `execStructMemberContext` crash).
+  - Removed 115 leaked singular `/Head/` (`Sarge_Head`, `Ollie_Head`, `Manon_Head`, etc.), `/Characters/Hair/` (hair/beard/moustache), and individual helmet/hat/goggles meshes (fixed running NPC headless/face-shift bug while retaining 2K ASTC head/helmet textures).
+  - Filtered out 16 PC `Beam2`/`Ribbon` bullet-trail & contrail VFX plus 50 VFX referencing non-`R6DM` materials (fixed horizontal solid-black rectangle glitch during gunfights).
+- **Planned / Optional**:
+  - Campaign-wide `*_Lighting.umap` batch sync (`patch.31`) as an optional lightweight follow-up.
+  - Ongoing visual verification across additional campaign levels.

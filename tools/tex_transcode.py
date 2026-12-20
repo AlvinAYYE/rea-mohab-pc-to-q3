@@ -120,7 +120,7 @@ def _encode_astc_mip(img: Image.Image, block: str, srgb: bool, tmp_dir: Path, id
 def _is_srgb_texture(names: List[str], uexp: bytes, pf_offset: int, asset_name: str) -> bool:
     # Check if SRGB BoolProperty is set to False in Texture2D properties before platform data
     low = asset_name.lower()
-    if any(k in low for k in ("_nml", "_n", "_normal", "_rgh", "_rough", "_mtl", "_metal", "_mask", "_ao", "_orm", "_mrs", "_pak1")):
+    if any(k in low for k in ("_nml", "_normal", "_rgh", "_rough", "_mtl", "_metal", "_mask", "_ao", "_orm", "_mrs", "_pak1")) or low.endswith("_n"):
         return False
     if "TC_Normalmap" in names or "TC_Masks" in names or "TC_Grayscale" in names:
         return False

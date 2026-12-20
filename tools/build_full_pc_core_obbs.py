@@ -294,6 +294,12 @@ def port_all_game_meshes_vfx_and_safe_maps(
                     ua = r.read_file(k)
                     if "ParticleSystem" not in get_export_classes(ua):
                         continue
+                    # Guardrail: skip Beam2 / Ribbon emitters (PC Beam2 bullet trails & Ribbon contrails
+                    # lack Quest mobile shader permutations and render as solid black rectangles!)
+                    f_vfx = parse_summary_offsets(ua)
+                    vfx_names = {x[0] for x in read_name_map(ua, f_vfx["name_off"], f_vfx["name_cnt"])[0]}
+                    if "ParticleModuleTypeDataBeam2" in vfx_names or "ParticleModuleTypeDataRibbon" in vfx_names:
+                        continue
                     repl = {"PhysXPC": "PhysXGeneric"}
                     ok = True
                     for dp, do, dcn in get_pkg_obj_pairs(ua):
@@ -302,7 +308,8 @@ def port_all_game_meshes_vfx_and_safe_maps(
                             if dp != q_vfx_mats[do]:
                                 repl[dp] = q_vfx_mats[do]
                             continue
-                        if is_mat and dp.startswith("/Game/R6/FX/"):
+                        # Guardrail: strictly require ALL VFX materials to be Android-compiled R6DM VFX materials
+                        if is_mat and not dp.startswith("/Game/R6DM/Art/VFX/Materials/"):
                             ok = False
                             break
                         if f"{dp}.{do}" in q_objs:
@@ -330,9 +337,50 @@ def port_all_game_meshes_vfx_and_safe_maps(
                     continue
 
                 # --- C. ALL PC Meshes (Weapons + Character Bodies + All Scene/Vehicle Props) ---
-                # Guardrail: strictly exclude Heads/Hats/Helmets/Hair/Skeleton/PhysicsAsset/FoliageType
-                if any(x in gpl for x in ("physicsasset", "skeleton", "foliagetype", "/heads/", "/hats/", "/helmets/", "_hair", "anim")):
+                # Guardrail: strictly exclude ALL Heads/Faces/Hair/Beards/Hats/Helmets/Goggles/Skeleton/Physics/Foliage
+                # (Catches singular /head/, *_head*, /hair/, facial hair, *_helmet*, *_hat*, goggles, headphones, visorcap)
+                if any(
+                    x in gpl
+                    for x in (
+                        "physicsasset",
+                        "skeleton",
+                        "foliagetype",
+                        "/heads/",
+                        "/head/",
+                        "/hats/",
+                        "/helmets/",
+                        "/hair/",
+                        "_hair",
+                        "anim",
+                    )
+                ):
                     continue
+                if "/characters/" in gpl:
+                    bn_low = bn.lower()
+                    if (
+                        "headsecretary" not in bn_low
+                        and any(
+                            k in bn_low
+                            for k in (
+                                "head",
+                                "face",
+                                "hair",
+                                "beard",
+                                "moustache",
+                                "mustache",
+                                "goatee",
+                                "helmet",
+                                "_hat",
+                                "hat_",
+                                "visorcap",
+                                "goggles",
+                                "beret",
+                                "eyebrow",
+                                "eyelash",
+                            )
+                        )
+                    ):
+                        continue
                 if not ("staticmesh" in gpl or "skeletalmesh" in gpl or "/s_" in gpl):
                     continue
 

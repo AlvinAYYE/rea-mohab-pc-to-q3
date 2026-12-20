@@ -93,3 +93,12 @@
   - 全 10 顆 OBB 皆 `< 1.58 GB`（STORE 無壓縮）、`PakReader` 完整解析通過、`Split asset stems = 0`（零跨卷切斷）。
   - 零殘留 `PhysXPC`；抽測 `patch.25` 中 `R6DM/.../T_Head_Male_02_col` 確認 `BulkDataOffsetInFile + BulkDataStartOffset = 0`、`astcenc` 反解碼 `magenta_samples = 0`。
   - 已透過 USB 全數推送至 Quest 3（USB ADB），10 顆檔案位元組大小 100% 吻合，原版 22 顆 OBB 完好無動，頭顯剩餘可用空間 **`14 GB`**。
+
+---
+
+## Experiment v5.1 — 根治主選單閃退、跑步無頭／臉位移與天空黑色長方形彈道破圖
+- **修正項目**（僅重包並覆寫 `patch.21` `1,524.91 MB` 與 `patch.22` `568.08 MB`，`patch.23`～`patch.30` 貼圖完全不需更動）：
+  1. **主選單啟動閃退 (`SIGSEGV 0x4c @ UObject::execStructMemberContext`)**：因檔名 `S_` 過濾誤抓 55 個 PC `UserDefinedStruct`（如 `S_Shell_LevelData`）、47 個 `DestructibleMesh`、2 個 PC 藍圖、2 個物理資產與 2 個 PC 材質 → 在 [build_full_pc_core_obbs.py](../tools/build_full_pc_core_obbs.py) 加入二進位 `FObjectExport` 嚴格白名單，徹底清零（`0` 個非模型／VFX 資產混入）。
+  2. **跑步中士兵／班長 Sarge 頭雕位移或消失**：原過濾只擋複數 `/heads/` 與 `_hair`，漏掉 **115 個**單數 `/Head/` 主角頭雕（`Sarge_Head`、`Ollie_Head`、`Manon_Head`、`Marcel_Head`、`Juliette_head`）、`/Characters/Hair/` 80+ 個頭髮與鬍子模型，以及個人頭盔／軍帽／護目鏡 → 全面封鎖並斷言 `0` 殘留（角色身體高模保留 `702` 個，全人臉／頭盔 2K ASTC 貼圖照常保留）。
+  3. **交火時天空出現橫向純黑長方形**：透過截圖左右眼視差確認為眼前 1～2m 飛過的 PC `Beam2` 彈道特效（`P_DefaultBulletTrail`、`P_Garand_BulletTrail`、`P_USAsmg_BulletTrail`、`P_ScopeRifle_BulletTrail`）與 `Ribbon` 拖尾缺乏 Quest Android 材質變體，外加 50 組引用非 `/Game/R6DM/Art/VFX/Materials/` 的粒子 → 嚴格跳過全部 `Beam2/Ribbon`（16 組）與非 `R6DM` 材質粒子（50 組），保留 `365` 組純淨 Android 安全粒子特效。
+  4. **次要修正**：修正 [tex_transcode.py](../tools/tex_transcode.py) `_is_srgb_texture` 的 `_n` 判斷為 `endswith("_n")` 避免誤傷含 `_n` 子字串的檔名。
